@@ -460,22 +460,33 @@ class BillEntryPage extends StatefulWidget {
       required this.language,
       required this.store,
       required this.firebase,
-      this.ocrService = const BillOcrService()});
+      this.ocrService = const BillOcrService(),
+      this.now});
   final UserProfile profile;
   final AppLanguage language;
   final LocalStore store;
   final FirebaseService firebase;
   final BillOcrService ocrService;
+  final DateTime? now;
 
   @override
   State<BillEntryPage> createState() => _BillEntryPageState();
+}
+
+enum _BillDateSource { today, ocr, user }
+
+String formatBillDate(DateTime date) {
+  final year = date.year.toString().padLeft(4, '0');
+  final month = date.month.toString().padLeft(2, '0');
+  final day = date.day.toString().padLeft(2, '0');
+  return [year, month, day].join('-');
 }
 
 class _BillEntryPageState extends State<BillEntryPage> {
   final _formKey = GlobalKey<FormState>();
   final _billNumber = TextEditingController();
   final _pan = TextEditingController();
-  final _date = TextEditingController();
+  late final TextEditingController _date;
   final _amount = TextEditingController();
   final _digitalCoupon = TextEditingController();
   PaymentMethod _payment = PaymentMethod.cash;
@@ -484,9 +495,19 @@ class _BillEntryPageState extends State<BillEntryPage> {
   var _scanning = false;
   var _ocrState = _BillOcrState.idle;
   var _panScanned = false;
-  var _dateScanned = false;
+  var _dateSource = _BillDateSource.today;
   var _amountScanned = false;
   var _scanGeneration = 0;
+
+  DateTime get _today => DateUtils.dateOnly(widget.now ?? DateTime.now());
+
+  bool get _dateScanned => _dateSource == _BillDateSource.ocr;
+
+  @override
+  void initState() {
+    super.initState();
+    _date = TextEditingController(text: formatBillDate(_today));
+  }
 
   @override
   void dispose() {
@@ -509,9 +530,9 @@ class _BillEntryPageState extends State<BillEntryPage> {
         _pan.clear();
         _panScanned = false;
       }
-      if (_dateScanned) {
-        _date.clear();
-        _dateScanned = false;
+      if (_dateSource == _BillDateSource.ocr) {
+        _date.text = formatBillDate(_today);
+        _dateSource = _BillDateSource.today;
       }
       if (_amountScanned) {
         _amount.clear();
@@ -530,9 +551,9 @@ class _BillEntryPageState extends State<BillEntryPage> {
           _pan.text = result.panNumber!;
           _panScanned = true;
         }
-        if (_date.text.trim().isEmpty && result.billDateAd != null) {
+        if (_dateSource == _BillDateSource.today && result.billDateAd != null) {
           _date.text = result.billDateAd!;
-          _dateScanned = true;
+          _dateSource = _BillDateSource.ocr;
         }
         if (_amount.text.trim().isEmpty && result.totalAmount != null) {
           _amount.text = result.totalAmount!;
@@ -552,6 +573,34 @@ class _BillEntryPageState extends State<BillEntryPage> {
         _ocrState = _BillOcrState.failed;
       });
     }
+  }
+
+  Future<void> _pickBillDate() async {
+    final copy = Copy(widget.language);
+    final today = _today;
+    final firstAllowedDate = DateTime(2000);
+    final currentValue = DateTime.tryParse(_date.text.trim());
+    final initialDate = currentValue != null &&
+            !currentValue.isBefore(firstAllowedDate) &&
+            !currentValue.isAfter(today)
+        ? DateUtils.dateOnly(currentValue)
+        : today;
+    final selectedDate = await showDatePicker(
+      context: context,
+      initialDate: initialDate,
+      firstDate: firstAllowedDate,
+      lastDate: today,
+      currentDate: today,
+      initialEntryMode: DatePickerEntryMode.calendar,
+      helpText: copy.t('बिल मिति छान्नुहोस्', 'Select bill date'),
+      cancelText: copy.t('रद्द गर्नुहोस्', 'Cancel'),
+      confirmText: copy.t('छान्नुहोस्', 'Select'),
+    );
+    if (selectedDate == null || !mounted) return;
+    setState(() {
+      _date.text = formatBillDate(selectedDate);
+      _dateSource = _BillDateSource.user;
+    });
   }
 
   Future<void> _submit() async {
@@ -745,20 +794,36 @@ class _BillEntryPageState extends State<BillEntryPage> {
                 validator: validatePan),
             const SizedBox(height: 12),
             TextFormField(
+                key: const Key('bill-date-field'),
                 controller: _date,
                 decoration: InputDecoration(
                     labelText: copy.t('बिल मिति (AD)', 'Bill date (AD)'),
                     hintText: 'YYYY-MM-DD',
-                    suffixIcon: _dateScanned
-                        ? const Icon(Icons.document_scanner_outlined)
-                        : null),
-                keyboardType: TextInputType.datetime,
-                onChanged: (_) {
-                  if (_dateScanned) setState(() => _dateScanned = false);
-                },
-                validator: (value) => DateTime.tryParse(value ?? '') == null
-                    ? 'Use YYYY-MM-DD'
-                    : null),
+                    suffixIcon: Row(mainAxisSize: MainAxisSize.min, children: [
+                      if (_dateScanned)
+                        const Padding(
+                          padding: EdgeInsets.only(left: 8),
+                          child: Icon(Icons.document_scanner_outlined),
+                        ),
+                      IconButton(
+                        tooltip:
+                            copy.t('बिल मिति छान्नुहोस्', 'Choose bill date'),
+                        onPressed: _busy ? null : _pickBillDate,
+                        icon: const Icon(Icons.calendar_month_outlined),
+                      ),
+                    ])),
+                readOnly: true,
+                onTap: _busy ? null : _pickBillDate,
+                validator: (value) {
+                  final date = DateTime.tryParse(value ?? '');
+                  if (date == null || date.isAfter(_today)) {
+                    return copy.t(
+                      'मान्य बिल मिति छान्नुहोस्',
+                      'Choose a valid bill date',
+                    );
+                  }
+                  return null;
+                }),
             const SizedBox(height: 12),
             TextFormField(
                 controller: _amount,
