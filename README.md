@@ -11,39 +11,51 @@ is the source of truth: <https://prize.ird.gov.np/>.
 ## Current features
 
 - Android application with an iOS project prepared for future builds.
-- English and Nepali UI.
+- English and Nepali UI, with Bikram Sambat dates and Devanagari numerals in
+  Nepali.
+- Light and dark themes that follow the system or a saved preference.
+- Home dashboard with the next draw date, one-tap camera/gallery capture,
+  coupon and spending stats, and recent bills.
 - Camera and gallery bill capture.
 - Tap any bill photo for a full-screen viewer with pinch and double-tap zoom.
-- On-device Latin and Devanagari OCR for seller PAN/VAT, bill date, and total.
+- On-device Latin and Devanagari OCR for bill/invoice number, seller PAN/VAT,
+  bill date, and total. Fields read from the photo are marked.
 - BS and AD bill-date recognition; recognized BS dates are converted to AD.
 - Local SQLite storage for profiles, bill details, photos, statuses, and coupons.
 - Cash enrollment through an isolated IRD WebView.
 - Digital-payment records with an optional coupon code.
-- Optional Firebase notifications and winner synchronization.
+- Bill details with copy-to-clipboard coupons, draw period, and delete.
+- Optional Firebase notifications and winner synchronization; winning coupons
+  that match your saved bills are highlighted.
 
 OCR suggestions are always editable. If a value cannot be read confidently, the
 field remains blank for manual entry.
 
 ## Screenshots
 
-<table>
-  <tr>
-    <th>Home</th>
-    <th>Bill entry and OCR</th>
-  </tr>
-  <tr>
-    <td><img src="assets/screenshots/home.png" alt="Kar Upahar home screen" width="280"></td>
-    <td><img src="assets/screenshots/bill-entry.png" alt="Empty bill entry form with camera and gallery options" width="280"></td>
-  </tr>
-  <tr>
-    <th>Digital bill</th>
-    <th>Winners</th>
-  </tr>
-  <tr>
-    <td><img src="assets/screenshots/digital-bill.png" alt="Digital payment bill form with optional coupon" width="280"></td>
-    <td><img src="assets/screenshots/winners.png" alt="Official winners information screen" width="280"></td>
-  </tr>
-</table>
+Every screen supports light and dark mode. Choose **System**, **Light** or
+**Dark** under *Settings → Appearance*.
+
+| Screen | Light | Dark |
+| --- | --- | --- |
+| Home: next draw, quick scan, stats | <img src="assets/screenshots/home-light.png" alt="Home screen in light mode" width="220"> | <img src="assets/screenshots/home-dark.png" alt="Home screen in dark mode" width="220"> |
+| Home in Nepali (BS dates) | <img src="assets/screenshots/home-ne-light.png" alt="Nepali home screen in light mode" width="220"> | <img src="assets/screenshots/home-ne-dark.png" alt="Nepali home screen in dark mode" width="220"> |
+| Bill entry with on-device OCR | <img src="assets/screenshots/bill-entry-light.png" alt="Bill entry with fields filled by OCR in light mode" width="220"> | <img src="assets/screenshots/bill-entry-dark.png" alt="Bill entry with fields filled by OCR in dark mode" width="220"> |
+| Digital-payment bill | <img src="assets/screenshots/digital-bill-light.png" alt="Digital payment bill with optional coupon in light mode" width="220"> | <img src="assets/screenshots/digital-bill-dark.png" alt="Digital payment bill with optional coupon in dark mode" width="220"> |
+| Bills | <img src="assets/screenshots/bills-light.png" alt="Active bills list in light mode" width="220"> | <img src="assets/screenshots/bills-dark.png" alt="Active bills list in dark mode" width="220"> |
+| Bill details | <img src="assets/screenshots/bill-details-light.png" alt="Bill details with coupon code in light mode" width="220"> | <img src="assets/screenshots/bill-details-dark.png" alt="Bill details with coupon code in dark mode" width="220"> |
+| Winners (your coupons highlighted) | <img src="assets/screenshots/winners-light.png" alt="Winners list in light mode" width="220"> | <img src="assets/screenshots/winners-dark.png" alt="Winners list in dark mode" width="220"> |
+| Settings | <img src="assets/screenshots/settings-light.png" alt="Settings in light mode" width="220"> | <img src="assets/screenshots/settings-dark.png" alt="Settings in dark mode" width="220"> |
+
+The screenshots use sample data. To regenerate them, run:
+
+```powershell
+flutter test tool/screenshots/screenshots_test.dart
+```
+
+The harness renders each screen at 1080×2400 with the bundled Roboto and
+Material Icons fonts, plus Windows' Nirmala UI for Devanagari. It writes PNGs to
+`assets/screenshots/` and never touches a device or the IRD service.
 
 ## Repository layout
 
@@ -51,7 +63,8 @@ field remains blank for manual entry.
 - `android/` - Android runner and bundled Latin/Devanagari ML Kit setup.
 - `ios/` - iOS runner, CocoaPods configuration, and Devanagari ML Kit setup.
 - `assets/` - Application logo and packaged assets.
-- `test/` - Flutter validation and OCR parser tests.
+- `test/` - Flutter widget, formatting, validation, and OCR parser tests.
+- `tool/screenshots/` - Screenshot harness that renders README images.
 - `functions/` - Firebase callable APIs and scheduled IRD winner checker.
 - `functions/test/` - Winner-response adapter tests.
 - `firestore.rules` - Denies direct mobile access; writes use callable functions.

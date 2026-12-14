@@ -1,5 +1,7 @@
 enum AppLanguage { ne, en }
 
+enum AppThemePreference { system, light, dark }
+
 enum PaymentMethod { cash, digital }
 
 enum EnrollmentStatus {
