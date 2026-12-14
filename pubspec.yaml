@@ -18,6 +18,7 @@ dependencies:
   firebase_messaging: ^15.2.5
   firebase_remote_config: ^5.4.3
   google_mlkit_text_recognition: ^0.17.1
+  image: ^4.9.2
   image_picker: ^1.1.2
   nepali_utils: ^3.0.8
   path: ^1.9.1
