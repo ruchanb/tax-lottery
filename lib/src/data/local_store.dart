@@ -95,22 +95,38 @@ class LocalStore {
     return rows.isEmpty ? null : UserProfile.fromMap(rows.first);
   }
 
-  Future<AppLanguage> getLanguage() async {
+  Future<String?> _getSetting(String key) async {
     final rows = await _db.query(
       'settings',
       columns: ['value'],
       where: 'key = ?',
-      whereArgs: ['language'],
+      whereArgs: [key],
     );
-    if (rows.isEmpty) return AppLanguage.ne;
-    return AppLanguage.values.byName(rows.first['value']! as String);
+    return rows.isEmpty ? null : rows.first['value']! as String;
   }
 
-  Future<void> saveLanguage(AppLanguage language) => _db.insert(
+  Future<void> _saveSetting(String key, String value) => _db.insert(
         'settings',
-        {'key': 'language', 'value': language.name},
+        {'key': key, 'value': value},
         conflictAlgorithm: ConflictAlgorithm.replace,
       );
+
+  Future<AppLanguage> getLanguage() async {
+    final value = await _getSetting('language');
+    return AppLanguage.values.asNameMap()[value] ?? AppLanguage.ne;
+  }
+
+  Future<void> saveLanguage(AppLanguage language) =>
+      _saveSetting('language', language.name);
+
+  Future<AppThemePreference> getThemePreference() async {
+    final value = await _getSetting('theme');
+    return AppThemePreference.values.asNameMap()[value] ??
+        AppThemePreference.system;
+  }
+
+  Future<void> saveThemePreference(AppThemePreference preference) =>
+      _saveSetting('theme', preference.name);
 
   Future<void> saveProfile(UserProfile profile) => _db.insert(
         'profile',
